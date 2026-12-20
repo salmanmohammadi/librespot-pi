@@ -5,6 +5,7 @@ RUN apt-get update && apt-get install -y \
     libasound2-dev \
     libssl-dev \
     git \
+    libpulse-dev \
     && rm -rf /var/lib/apt/lists/*
 
 # Add ARM64 target for modern Raspberry Pi
@@ -22,11 +23,15 @@ ENV PKG_CONFIG_ALLOW_CROSS=1
 
 WORKDIR /build
 
-# Clone librespot
-RUN git clone --branch dev https://github.com/librespot-org/librespot.git .
+# Clone librespot dev branch
+ARG LIBRESPOT_REF=dev
+RUN git clone --branch dev https://github.com/librespot-org/librespot.git . \
+    && git checkout --detach "$LIBRESPOT_REF"
+COPY patches/reuse-discovery-session.patch /tmp/reuse-discovery-session.patch
+RUN git apply /tmp/reuse-discovery-session.patch
 
 # Build for ARM64 with ALSA backend
-RUN cargo build --release --target aarch64-unknown-linux-gnu --features "alsa-backend"
+RUN cargo build --release --target aarch64-unknown-linux-gnu --features "alsa-backend pulseaudio-backend"
 
 # Runtime stage - minimal ARM64 base
 FROM debian:bookworm-slim
@@ -36,6 +41,7 @@ RUN apt-get update && apt-get install -y \
     libasound2 \
     alsa-utils \
     ca-certificates \
+    libpulse0 \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy binary from builder

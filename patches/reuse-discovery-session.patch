@@ -1,0 +1,18 @@
+diff --git a/src/main.rs b/src/main.rs
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -2065,6 +2065,14 @@
+             }, if discovery.is_some() => {
+                 match credentials {
+                     Some(credentials) => {
++                        if !connecting
++                            && spirc_task.is_some()
++                            && !session.is_invalid()
++                            && last_credentials.as_ref() == Some(&credentials)
++                        {
++                            debug!("Reusing Spotify session for duplicate discovery credentials");
++                            continue;
++                        }
+                         last_credentials = Some(credentials.clone());
+                         auto_connect_times.clear();
+ 
